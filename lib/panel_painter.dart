@@ -228,3 +228,239 @@ class PanelPainter extends CustomPainter {
     c.drawCircle(o, 15, _f(col));
     c.drawCircle(o + const Offset(-5, -5), 5,
         _f(Colors.white.withOpacity(.35)));
+    _txt(c, label, o + const Offset(0, 32), 10, Colors.black87, true);
+  }
+
+  void _selector(Canvas c, Offset o, bool auto) {
+    c.drawCircle(o, 19, _f(const Color(0xFF2B2E33)));
+    final a = auto ? -0.7 : 0.7;
+    c.drawLine(o, o + Offset(15 * math.sin(a), -15 * math.cos(a)),
+        _p(Colors.white, 6));
+    _txt(c, auto ? 'AUTO' : 'MAN', o + const Offset(0, 32), 10,
+        Colors.black87, true);
+  }
+
+  void _estop(Canvas c, Offset o, bool active) {
+    _rr(c, Rect.fromCenter(center: o, width: 64, height: 64),
+        const Color(0xFFF2C200), 6);
+    c.drawCircle(o, 21, _f(const Color(0xFF8E1F1F)));
+    c.drawCircle(o, 17, _f(active ? Colors.red : const Color(0xFFC0392B)));
+    _txt(c, 'STOP', o, 9, Colors.white, true);
+    _txt(c, 'EMERGENCY', o + const Offset(0, 44), 9, Colors.black87, true);
+  }
+
+  // ---------- Motor & beban ----------
+  void _motor(Canvas c, double x, double y, bool run, String label) {
+    // Kaki + bodi bersirip
+    _rr(c, Rect.fromLTWH(x + 14, y + 74, 26, 12), const Color(0xFF4A5058), 2);
+    _rr(c, Rect.fromLTWH(x + 96, y + 74, 26, 12), const Color(0xFF4A5058), 2);
+    _rr(c, Rect.fromLTWH(x + 18, y + 18, 100, 60),
+        const Color(0xFF5D7A96), 10);
+    for (var i = 0; i < 9; i++) {
+      c.drawLine(Offset(x + 28 + i * 10, y + 22),
+          Offset(x + 28 + i * 10, y + 74), _p(Colors.black26, 3));
+    }
+    // Terminal box + nameplate
+    _rr(c, Rect.fromLTWH(x + 48, y, 44, 24), const Color(0xFF42586E), 3);
+    _rr(c, Rect.fromLTWH(x + 52, y + 34, 36, 22),
+        const Color(0xFFF2C200), 2);
+    _txt(c, '400V', Offset(x + 70, y + 41), 8, Colors.black87, true);
+    _txt(c, '11kW', Offset(x + 70, y + 51), 8);
+    // Kipas belakang + poros berputar
+    c.drawCircle(Offset(x + 132, y + 48), 24, _f(const Color(0xFF42586E)));
+    c.drawCircle(Offset(x + 132, y + 48), 24, _p(Colors.black45));
+    final a = run ? s.tick * 14 : 0.6;
+    for (var i = 0; i < 3; i++) {
+      final ang = a + i * 2.09;
+      c.drawLine(
+          Offset(x + 132, y + 48),
+          Offset(x + 132 + 19 * math.cos(ang), y + 48 + 19 * math.sin(ang)),
+          _p(Colors.white70, 5));
+    }
+    c.drawRect(Rect.fromLTWH(x - 18, y + 43, 20, 10),
+        _f(const Color(0xFFB9BEC4)));
+    _txt(c, label, Offset(x + 68, y + 100), 13, Colors.black87, true);
+    if (run) {
+      _txt(c, 'RUN', Offset(x + 132, y + 100), 11, Colors.green.shade800,
+          true);
+    }
+  }
+
+  void _floatSwitch(Canvas c, double x, double y, bool up, String label) {
+    _wire(c, [Offset(x, y - 46), Offset(x, y)], cN, 3);
+    _rr(c, Rect.fromLTWH(x - 11, y, 22, 34),
+        up ? const Color(0xFF2456A6) : const Color(0xFF7FA8D9), 9);
+    _txt(c, label, Offset(x + 30, y + 17), 11, Colors.black87, true);
+  }
+
+  @override
+  void paint(Canvas c, Size size) {
+    // Latar kertas titik-titik ala editor panel.
+    c.drawRect(Offset.zero & size, _f(const Color(0xFFF4F4F2)));
+    for (var x = 14.0; x < size.width; x += 28) {
+      for (var y = 14.0; y < size.height; y += 28) {
+        c.drawCircle(Offset(x, y), 1.6, _f(Colors.black26));
+      }
+    }
+    _interior(c);
+    _door(c);
+    _loads(c);
+  }
+
+  void _interior(Canvas c) {
+    final box = Rect.fromLTWH(24, 24, 496, 478);
+    _rr(c, box, const Color(0xFF8A9096), 6); // dinding enclosure
+    _rr(c, box.deflate(12), const Color(0xFFC9CDD1), 4); // mounting plate
+    _txt(c, '${s.project.label.toUpperCase()}  700x500',
+        const Offset(272, 14), 12, Colors.black54, true);
+    for (final o in [
+      const Offset(44, 44), const Offset(500, 44),
+      const Offset(44, 482), const Offset(500, 482)
+    ]) {
+      _screw(c, o, 5);
+    }
+    // Wire duct keliling + antar baris
+    _duct(c, const Rect.fromLTWH(44, 48, 456, 26));
+    _duct(c, const Rect.fromLTWH(44, 196, 456, 26));
+    _duct(c, const Rect.fromLTWH(44, 352, 456, 26));
+    _duct(c, const Rect.fromLTWH(44, 48, 26, 330));
+    _duct(c, const Rect.fromLTWH(474, 48, 26, 330));
+
+    // Baris 1: MCCB, MCB, PLC
+    _dinRail(c, 82, 116, 400);
+    _mccb(c, 86, 84, s.mccbOn, '-Q1');
+    _mcbRow(c, 196, 92, 3, s.mccbOn);
+    _plc(c, 316, 84);
+    _cable3(c, 132, 84, 132, 58);
+    _cable3(c, 240, 92, 240, 58);
+
+    // Baris 2: kontaktor sesuai proyek
+    _dinRail(c, 82, 268, 400);
+    final (labels, states) = switch (s.project) {
+      Project.pump => (['KM1 P1', 'KM2 P2'], [s.pump1, s.pump2]),
+      Project.starDelta =>
+        (['KM1 LINE', 'KM2 DELTA', 'KM3 STAR'], [s.line, s.delta, s.star]),
+      Project.reverser => (['KM1 MAJU', 'KM2 MUNDUR'], [s.direction == 1, s.direction == -1]),
+    };
+    for (var i = 0; i < labels.length; i++) {
+      final x = 96.0 + i * 104;
+      _contactor(c, x, 232, labels[i], states[i] && s.power);
+      _cable3(c, x + 39, 232, x + 39, 210);
+      _cable3(c, x + 39, 336, x + 39, 362);
+    }
+    _overload(c, 408, 248, s.overloadTrip);
+    _txt(c, '-F2', const Offset(443, 330), 12, Colors.black87, true);
+
+    // Baris 3: terminal strip + kabel keluar bawah
+    _dinRail(c, 82, 420, 400);
+    _terminalStrip(c, 96, 396, 10);
+    _cable3(c, 140, 448, 140, 502);
+    _cable3(c, 300, 448, 300, 502);
+    _wire(c, [const Offset(330, 448), const Offset(330, 502)], cPE, 3);
+    // Label peringatan
+    _rr(c, const Rect.fromLTWH(392, 400, 84, 52),
+        const Color(0xFFF2C200), 3);
+    _txt(c, '⚡ 400 V', const Offset(434, 418), 14, Colors.black87, true);
+    _txt(c, 'BAHAYA', const Offset(434, 438), 10, Colors.black87, true);
+  }
+
+  void _door(Canvas c) {
+    final box = Rect.fromLTWH(536, 24, 480, 478);
+    _rr(c, box, const Color(0xFF8A9096), 6);
+    _rr(c, box.deflate(12), const Color(0xFFB7BCC1), 4);
+    // Engsel + latch
+    for (final y in [90.0, 250.0, 410.0]) {
+      _rr(c, Rect.fromLTWH(528, y, 16, 44), const Color(0xFF555B61), 3);
+    }
+    _rr(c, const Rect.fromLTWH(992, 244, 14, 40),
+        const Color(0xFF555B61), 3);
+
+    final run1 = switch (s.project) {
+      Project.pump => s.pump1,
+      Project.starDelta => s.star,
+      Project.reverser => s.direction == 1,
+    };
+    final run2 = switch (s.project) {
+      Project.pump => s.pump2,
+      Project.starDelta => s.delta,
+      Project.reverser => s.direction == -1,
+    };
+    final name1 = switch (s.project) {
+      Project.pump => 'POMPA 1',
+      Project.starDelta => 'STAR',
+      Project.reverser => 'MAJU',
+    };
+    final name2 = switch (s.project) {
+      Project.pump => 'POMPA 2',
+      Project.starDelta => 'DELTA',
+      Project.reverser => 'MUNDUR',
+    };
+
+    // Baris lampu pilot
+    _lamp(c, const Offset(640, 84), Colors.red, s.mccbOn, 'POWER');
+    _lamp(c, const Offset(776, 84), Colors.green, run1 && s.power, name1);
+    _lamp(c, const Offset(912, 84), Colors.green, run2 && s.power, name2);
+    _lamp(c, const Offset(640, 168), Colors.amber,
+        s.overloadTrip, 'TRIP');
+    _lamp(c, const Offset(776, 168), Colors.amber,
+        s.project == Project.pump && s.level > .85, 'LEVEL HI');
+    _lamp(c, const Offset(912, 168), Colors.blue,
+        s.project == Project.pump && s.level < .25, 'LEVEL LO');
+
+    // Meteran
+    _meter(c, 596, 222, 'V', s.voltage / 500);
+    _meter(c, 870, 222, 'A', s.current / 40);
+    _selector(c, const Offset(776, 265), s.autoMode);
+
+    // Tombol-tombol
+    _button(c, const Offset(640, 356), const Color(0xFF2E9E4F), 'START');
+    _button(c, const Offset(776, 356), const Color(0xFFC0392B), 'STOP');
+    _button(c, const Offset(912, 356), const Color(0xFF2B2E33),
+        s.project == Project.reverser ? 'MUNDUR' : 'RESET');
+    _estop(c, const Offset(776, 448), s.estop);
+  }
+
+  void _loads(Canvas c) {
+    switch (s.project) {
+      case Project.pump:
+        _wire(c, [const Offset(140, 502), const Offset(140, 548),
+          const Offset(150, 548)], cN, 7);
+        _wire(c, [const Offset(300, 502), const Offset(300, 548),
+          const Offset(410, 548)], cN, 7);
+        _motor(c, 84, 548, s.pump1 && s.power, '-M1 POMPA 1');
+        _motor(c, 344, 548, s.pump2 && s.power, '-M2 POMPA 2');
+        // Tangki + level + float switch
+        final tank = Rect.fromLTWH(640, 530, 300, 140);
+        _rr(c, tank, const Color(0xFFE3EEF7), 6);
+        final h = tank.height * s.level;
+        c.drawRect(Rect.fromLTWH(tank.left + 3, tank.bottom - h,
+            tank.width - 6, h - 3), _f(const Color(0xFF5B9BD5)));
+        _floatSwitch(c, 700, 560, s.level > .6, '-B3 LSH');
+        _floatSwitch(c, 880, 610, s.level > .25, '-B4 LSL');
+        _txt(c, 'TANGKI ${(s.level * 100).round()}%',
+            const Offset(790, 652), 13, Colors.black87, true);
+      case Project.starDelta:
+        _wire(c, [const Offset(220, 502), const Offset(220, 548)], cN, 7);
+        _motor(c, 154, 548, s.line && s.power, '-M1 MOTOR 11kW');
+        _txt(c, s.star && s.power
+            ? 'STAR ${s.starTimer.toStringAsFixed(1)}s'
+            : s.delta && s.power ? 'DELTA' : '',
+            const Offset(560, 600), 26, Colors.black54, true);
+      case Project.reverser:
+        _wire(c, [const Offset(220, 502), const Offset(220, 548)], cN, 7);
+        _motor(c, 154, 548, s.direction != 0, '-M1 MOTOR');
+        // Rel beban + limit switch
+        _rr(c, const Rect.fromLTWH(520, 618, 420, 14),
+            const Color(0xFF8A9096), 3);
+        _rr(c, Rect.fromLTWH(520 + s.position * 356, 566, 64, 52),
+            const Color(0xFF5D7A96), 5);
+        _txt(c, 'BEBAN', Offset(552 + s.position * 356, 592), 12,
+            Colors.white, true);
+        _txt(c, 'LS1', const Offset(532, 652), 12, Colors.black87, true);
+        _txt(c, 'LS2', const Offset(928, 652), 12, Colors.black87, true);
+    }
+  }
+
+  @override
+  bool shouldRepaint(PanelPainter old) => true;
+}
